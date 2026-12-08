@@ -1,0 +1,392 @@
+apt list --installed | grep docker 
+apt list --installed | less
+Run the command dpkg -L docker.io | grep -v man which will exclude manpages to keep the output manageable
+sudo systemctl status docker
+sudo docker version
+check for any dockerd processes by running pgrep dockerd
+sudo systemctl start docker
+ use pgrep dockerd again and you will get its process ID (PID).
+sudo systemctl disable docker to make sure it doesn't start on boot
+sudo systemctl disable docker.socket - You can disable both with a single command sudo systemctl disable docker.service docker.socket - Pay attention to the .socket on the end of the command, otherwise you will be disabling the service because docker alone is short for docker.service when using systemctl
+sudo usermod -aG docker pslearner
+
+
+ssh server and you will be prompted to accept the fingerprint of the server's ssh host. Given this is a transient lab environment, you are welcome to blindly accept by entering yes.
+sudo usermod -aG docker pslearner, now you can simply use docker image ls to find the single httpd image
+
+otely is to pass it to the ssh command. For example, run ssh server docker image ls - Or, add -- to clearly delineate the command ssh server -- docker image ls
+docker -H ssh://server image ls-> list of 3 server images.
+
+export DOCKER_HOST=ssh://server and docker image ls and you will find the list of three server images! Any subsequent docker commands, until you exit the shell or change DOCKER_HOST, will run on the server.
+
+env | grep DOCKER to narrow the results.
+By the way, you can check the value of DOCKER_HOST with the env command. Use env | grep DOCKER to narrow the results.
+
+docker context ls and check the output for a line that starts with default *, the asterisk indicates which context you are using, and it defaults to the default context.
+
+
+
+Create a Docker Context over SSH
+Now that Docker Engine is running it's time to talk about remote access. Thus far you communicated with the daemon locally, on the server. In real life, you may be managing multiple instances of Docker Engine. It would be nice not to have to connect to each server to run docker commands. Thankfully, you don't have to!
+
+Use SSH to open a shell on the remote machine
+
+The first step is to ensure that you can connect over SSH to the remote machine. You are welcome to do so to/from either machine. These instructions will focus on using the desktop machine to connect remotely over SSH to the server machine.
+
+Open the terminal on the desktop machine. Run this command ssh server and you will be prompted to accept the fingerprint of the server's ssh host. Given this is a transient lab environment, you are welcome to blindly accept by entering yes.
+
+The following is optional, and is best to avoid to start with; just be aware of it and read it over. If you want to try it, finish off the lab, then restart the lab, and give the following a go.
+
+If you really want to play it safe, change to the server's browser tab where you are connected locally to the server and run ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub to extract its fingerprint. Copy the middle column that starts with SHA256:...
+
+From the desktop browser tab and prompt, re-do the ssh server command, and instead of entering yes, paste the SHA256:... you copied into the prompt and hit return to verify the connection.
+
+
+
+If everything goes well you will drop into a new prompt, connected to the server! You can press Control+D to exit back to the desktop at any time. And then use ssh server to reconnect.
+
+List images on the remote (server) machine
+
+Confirm you are connected to the server by looking at your prompt. It should say pslearner**@server**, in green. If it doesn't, retry ssh server
+Once connected to the server, try running docker image ls and you will get back a list of three images.
+Exit SSH and list images locally (on the desktop machine)
+
+Press Control+D to disconnect from the server. Check the prompt, it should say pslearner**@desktop** in a magenta/pinkish color.
+At this point you have not yet set up the docker daemon on the desktop machine. If you want a challenge, go try to set that up and then come back and check the following instructions when you're done: - On the desktop machine, start the service with sudo systemctl start docker - Then run sudo docker image ls and this time you will only find one image: httpd - Finally, use sudo usermod -aG docker pslearner to setup sudo-less access. Then press Control+D and click Reconnect to open a new shell on the desktop machine. Now you can simply use docker image ls to find the single httpd image.
+Each machine has a different set of images so you can easily identify which docker instance you are connected to, simply by listing its images.
+Keep running commands on desktop for the rest of the challenge.
+List remote images with a single ssh command
+
+Another way to run a command remotely is to pass it to the ssh command. For example, run ssh server docker image ls - Or, add -- to clearly delineate the command ssh server -- docker image ls
+As you can see, it returns a list of the three server images. And, when the command completes, if you look at the prompt it still says @desktop
+This is a convenient way to run a single command on a remote machine without formally connecting and disconnecting.
+List remote images using docker's -H argument
+
+What if the docker command could handle the ssh server part for you? Well, long story short, it can!
+The docker command has a host (-H) option to provide the location of the docker daemon's API. If you run docker -H ssh://server image ls you will get the list of three server images.
+List remote images using DOCKER_HOST env var
+
+Adding that -H option makes the command messy and hard to read. Instead, you can use the DOCKER_HOST environment variable.
+Set the environment variable with export DOCKER_HOST=ssh://server and then run docker image ls and you will find the list of three server images! Any subsequent docker commands, until you exit the shell or change DOCKER_HOST, will run on the server.
+By the way, you can check the value of DOCKER_HOST with the env command. Use env | grep DOCKER to narrow the results.
+Inspect the default Docker context
+
+If you forget what you set for the host option, you can run docker context ls and check the output for a line that starts with default *, the asterisk indicates which context you are using, and it defaults to the default context.
+If you look at the DOCKER ENDPOINT column you will find ssh://server which is what you provided in the DOCKER_HOST environment variable. This is a convenient way to confirm what machine you are sending docker commands to.
+To reset the endpoint, clear the environment variable with unset DOCKER_HOST. - Now, when you run docker context ls the endpoint is set to unix:///var/run/docker.sock which is the default docker unix socket.
+Now, if you run docker image ls you will once again connect to the local (desktop) docker API and find a single httpd image.
+Save connection details in a "remote" Docker Context
+
+In addition to the default context, you can create named contexts. Think of a context as a set of connection details for where the docker API resides.
+Try creating a context named remote to point at the server's API. Use docker context create "remote" --docker="host=ssh://server" and then confirm it was created by listing the contexts again with docker context ls and you will find a new entry that starts with remote
+What do you think will be returned when you list images now, with docker image ls?
+You might be surprised to find the list shows only a single image! Why? Well, if you look up at the output of docker context ls you will see the asterisk is next to default.
+Switch to the remote context
+
+With multiple contexts, you need to specify which one to use. And creating a new context doesn't switch to it. Instead, use docker context use remote and then run docker image ls and now you will find three server images!
+By the way, the context is saved to disk. So, if you disconnect and reconnect to the server, you will still be using the same context.
+Use docker context use default to switch back to the local API.
+
+
+
+
+
+
+
+OBJECTIVE 3
+Secure Access to the API
+SSH is a great way to securely connect to the docker API. Given it is already enabled on just about every Linux server ever, it's a good first choice. Another way to securely connect is to expose the HTTP API with Mutual TLS.
+
+The following lab instructions are written such that the server API will be modified to listen on port 2375. Start out by moving over to the server machine.
+
+You may have lost your connection, but no worries, you can just click Reconnect when prompted, and you'll be back at the server prompt:
+
+Configure dockerd to listen on TCP port 2375
+
+By default, the docker service is configured to use the unix socket /var/run/docker.sock. You can override this by editing the service unit file with sudo systemctl edit docker (on server). This opens up the nano text editor. The existing configuration is commented out for you to refer to. You can move the cursor using the arrow keys, and can also use Control+V to page down, and Control+Y to page up.
+Move the cursor to the # ExecStart line, move the cursor down until it is on this line and then use Control+K to cut the line so that you have a copy of it.
+Then move the cursor back to the top of the file where you will find about three empty lines. Make sure you are above the line that says Lines below this comment will be discarded and then do the following:
+Paste the copied line with Control+U and then remove the # sign at the start to uncomment the line. Change the host (-H) option from fd:// to tcp://0.0.0.0:2375
+
+
+
+This tells dockerd to listen on tcp port 2375. By the way, fd:// is a reference to the unix socket /var/run/docker.sock, so you are disabling access via the unix socket. You can provide multiple -H host options to listen to multiple sockets, but for learning purposes just stick with one socket at a time.
+
+Next, move your cursor above the new line and add another line that simply has ExecStart= which tells systemd to clear any inherited values for ExecStart
+
+Add one more line above that with [Service] to specify the section.
+
+The final result should look like the following:
+
+Here are the lines to copy/paste, but note nano can be finicky when pasting, so it's easiest just to paste things in one line at a time:
+
+[Service]
+ExecStart=
+ExecStart=/usr/bin/dockerd -H tcp://0.0.0.0:2375 --containerd=/run/containerd/containerd.sock
+Save the changes with Control+O followed by Enter, and then exit nano with Control+X, and you will return to the command line prompt.
+Attempt to access HTTP API via curl
+
+Behind the scenes, the docker command uses the docker API to query data and send commands. You can bypass the docker command with the curl command, and directly interact with the docker API. Try curl --unix-socket /var/run/docker.sock http://localhost/version, and you'll see similar content to the docker version command.
+You can use the jq command to color and format the json response curl --unix-socket /var/run/docker.sock http://localhost/version | jq
+Now that you set up docker to listen on TCP port 2375, you should be able to run curl localhost:2375 to access the API. But, right now you'll receive a failure message: Connection refused. Why is that?
+Restart the docker service
+
+The failure happens because you need to restart the docker service to pick up your changes. Use sudo systemctl restart docker and wait for it to complete. This may take up to 10 to 20 seconds to complete due to using an insecure HTTP port. That is intentional as a warning.
+Now, run curl localhost:2375 again, and you should now get a response that says {"message":"page not found"}. That doesn't sound hopeful, but it in fact is!
+Next, try curl localhost:2375/version and you will get back the daemon version information.
+And if you run curl localhost:2375/images/json | jq you'll find a list of images. That's how the docker image command works. See if you can count the images. You will spot three, as this is the server.
+Use journalctl to check the docker service logs
+
+Don't forget, you can use sudo systemctl status docker to find out if anything went wrong during the restart. The end of the output shows some log output from the dockerd daemon process. You can scroll left/right with the arrow keys to read long lines.
+Press Q to quit the pager, if needed.
+If you want to see expanded logs, you can use sudo journalctl -u docker
+Look for a line that contains WARNING: API is accessible... and then use the right arrow key to scroll right and read the rest of the line which includes Access to the remote API is equivalent to root access on the host. This warning hints at the fact that the API is not protected. Anyone that can connect to port 2375 can send commands to the docker API, that means root access!
+Press Q to quit the pager, and return to the terminal prompt.
+Generate certificates for mTLS
+
+To secure the HTTP API, you will be using Mutual TLS (mTLS). This requires certificates to identify both the server and the client. This is similar to when you navigate to a website with https:// with the caveat that the client also has to prove its identity.
+
+To simplify making certificates you will use the mkcert command. This is already installed for you via apt install -y mkcert. Run mkcert -help to get a full list of options.
+
+Then, run mkcert -install to generate a root CA and mark it as trusted. It will take about five to 10 seconds. Then, use mkcert -CAROOT to see the location where the rootCA resides.
+
+Use ls ~/.local/share/mkcert to find two files: rootCA.pem (certificate) and rootCA-key.pem (private key).
+Copy the two new files to the ~/lab directory with cp ~/.local/share/mkcert/rootCA* ~/lab where you will put the other files next.
+Next, generate a certificate and key to identify the server. Enter the following command:
+
+mkcert -cert-file ~/lab/server.crt -key-file ~/lab/server.key server 172.31.24.20 localhost 127.0.0.1
+
+Then, do the same for the client:
+
+mkcert -client -cert-file ~/lab/client.crt -key-file ~/lab/client.key client 172.31.24.10 localhost 127.0.0.1
+
+If you check the lab directory with ls ~/lab, you'll find the rootCA cert+key, the client cert+key, and the server cert+key.
+
+The certificates are devised to identify both the client and server based on the IP address and/or domain name each uses to connect. Do not confuse client here with the desktop machine. Client will be anyone that connects to the API, including the curl command.
+Tell dockerd to listen on mTLS and TCP port 2376
+
+Now you need to tell dockerd to enable TLS. To see what options to use, run dockerd --help and to hone in on TLS use dockerd --help | grep -i tls
+
+It can be helpful to run dockerd from the command line. To do this, you need to bypass the service by stopping it with sudo systemctl stop docker.service docker.socket. Then, run dockerd directly with
+
+sudo dockerd -H tcp://0.0.0.0:2376 --containerd=/run/containerd/containerd.sock --tlsverify --tlscacert=/home/pslearner/lab/rootCA.pem --tlscert=/home/pslearner/lab/server.crt --tlskey=/home/pslearner/lab/server.key
+
+You can check for any errors (there won't be any in this case), which is a benefit of using dockerd directly, as you don't have to check the status of the service to find its output.
+Connect securely from the desktop machine
+
+Switch to the desktop machine's browser tab. (You may have lost your connection, and if so, click Reconnect when prompted)
+
+Next, copy the certificates to the desktop machine. Run
+
+scp -r server:~/lab .
+to copy the ~/lab directory into the same location on the desktop machine.
+
+Then, try to use curl with curl server:2376 and you will get back Client sent an HTTP request to an HTTPS server. Once again, doesn't sound like good news but it is, it confirms you have a secured port.
+
+Just like docker(d), curl has corresponding arguments to pass certificates and a key. Use curl --cacert ~/lab/rootCA.pem --cert ~/lab/client.crt --key ~/lab/client.key https://server:2376/version. Congratulations, you securely connected to the API
+
+Now, pass the same args to the docker command to list images:
+
+docker -H server:2376 --tlsverify --tlscacert ~/lab/rootCA.pem --tlscert ~/lab/client.crt --tlskey ~/lab/client.key image ls
+Save mTLS connection details to a new "secured" Docker Context
+
+Before you pat yourself on the back, pick up the rug and sweep all of those arguments underneath. "Rug" in this case meaning docker context!
+
+docker context create "secured" --docker="host=tcp://server:2376,ca=/home/pslearner/lab/rootCA.pem,cert=/home/pslearner/lab/client.crt,key=/home/pslearner/lab/client.key"
+
+Don't forget to switch to the new context with docker context use secured and then run docker image ls and voilà, three server images!
+
+Now, pat yourself on the back
+
+Cleanup
+
+Switch back to the server, and press Control+C to kill dockerd.
+
+Warning: if you get disconnected from the server, while you are directly running dockerd, when you reconnect, dockerd may still be running. You can check with pgrep dockerd and if you get back a PID, its running. If you need to stop it, use sudo pkill -9 dockerd
+Reset dockerd to use the default unix socket: or run sudo systemctl revert docker and you will see a list of the files that are removed.
+
+Don't forget to sudo systemctl restart docker and then kick the tires with docker context use default followed by docker image ls to confirm you get three server images.
+
+Subsequent lab challenges will assume you are using the unix-socket so as to avoid complications. (You are welcome to, later, use the secured port if you are adventurous!)
+
+
+
+
+header-icon
+Manage Docker on Linux Servers
+By
+
+Beginner
+Instant
+00:58:38
+
+Project Guide
+OBJECTIVE 4
+Explore containerd
+Now that you understand secure access, you will take a peak behind the curtains of dockerd to see how it works. This challenge is designed to work with the server node. So, continue working on the server. Also, these instructions assume you have performed the cleanup at the end of the previous chapter so that the daemon is listening on its default unix socket.
+
+Inspect a docker container's processes
+
+First things first, on the server, start an nginx container with docker container run --name web --rm --detach -p 8080:80 nginx which will result in a background container. That way, you don't lose access to your terminal. - You can confirm its working with curl localhost:8080 which will return html with a Welcome to nginx! message.
+
+Next, dump the process tree with ps faux | less which allows you to page and search through the output
+
+
+
+If you press /, you can then provide search text, for example /nginx and then Enter and you're taken to the nginx: master process
+
+Press N / Shift+N repeatedly to cycle through matches, including a couple nginx worker processes
+
+Use the up arrow to look above the first nginx match and you will find containerd-shim-runc-v2 forked the nginx master process, not dockerd!
+
+
+
+Search for dockerd with /dockerd and you'll find dockerd is independent of the containerd processes. That is because the Docker Engine uses containerd to manage containers. It doesn't directly create them.
+
+FYI, you might need to use Shift+N to search backwards if you reached the end of the output.
+Press Q or Control+C to return to your prompt.
+
+Use the ctr command to list containers in the moby namespace
+
+containerd is a standalone service. You can check its status with sudo systemctl status containerd (Press Q to exit the pager.)
+
+containerd has a ctr command that allows you to directly interact with the containerd gRPC API. Try running sudo ctr container ls and you'll get an empty list. But, if you pass the namespace that docker uses with sudo ctr -n moby container ls, you will find the nginx container!
+
+If you compare the ID to the output of docker container ps you will find a match. That's no coincidence.
+
+Copy the full ID and pass it in place of <ID> to sudo ctr -n moby container info <ID>to dump container details.
+
+If you scroll through the output, you will find the word nginx to confirm it's an nginx container. Better yet, pipe to grep with sudo ctr -n moby container info <ID> | grep -C10 nginx to find matches and then for each match dump (-C10) ten lines of context before and after. You can clearly see nginx in the args to start the container!
+
+Use ctr to kill docker's nginx container
+
+To confirm that containerd is used to manage docker containers, try killing your nginx container.
+
+First, use sudo ctr -n moby task ls to list what is known as a task. The task corresponds to the nginx master process running inside the container. In fact, the tasks's PID column is for the nginx master process. You can confirm this with pgrep -la nginx to find the PIDs of all nginx processes:
+
+Before proceeding, do a quick check with curl localhost:8080 to confirm nginx is still running.
+
+Now, time to die! Use the task ID, and run sudo ctr -n moby task rm -f <ID> to kill the nginx process. This will cascade to remove the entire container because when you started it with docker, you passed the --rm flag to remove the container when it stops.
+
+Now, try curl localhost:8080 and you get Connection refused. Try listing docker containers with docker container ps -a and you'll find nothing. Of course, sudo ctr -n moby container ls also returns nothing.
+
+List images managed by containerd
+
+containerd can also manage images. If you list images in the default namespace (not moby) you will find a busybox image. Use sudo ctr image ls and you will find docker.io/library/busybox:latest
+Now, if you are wondering, the image is not pre-installed with containerd. It was pulled with sudo ctr image pull docker.io/library/busybox:latest
+Run a container with containerd
+
+The ctr command allows you to bypass the docker daemon and directly launch a container. For example, try sudo ctr run --tty docker.io/library/busybox:latest bb to create a busybox container with its ID set to bb
+This will open up a minimal prompt with / # at a shell running inside the busybox container. You can confirm this with the busybox command busybox | head -1 to display its version.
+Run Control+D to close the busybox shell.
+Now, what do you think you will see if you list containerd tasks and containers? Well, you won't find any tasks when you run sudo ctr t ls. But, when you list containers with sudo ctr c ls you will find the bb container.
+By the way, if you didn't notice, the abbreviated subcommands c ls and t ls were used for containers and tasks respectively. Also, you can use ctr i ls to list images and run other image subcommands without spelling out image every time.
+Because the bb container still exists, even though it's not running because you exited the shell process, you can start the shell again with sudo ctr t start bb and you will be greeted with the minimal prompt / # once again.
+Cleanup the busybox containerd container
+
+Control+D out of the busybox shell, remove the bb container by running sudo ctr c rm bb, and then if you dump the containers with sudo ctr c ls you will find an empty list.
+The key takeaway from this chapter is that Docker Engine leverages containerd which you can think of as a mid-level container runtime to manage the lifecycle of containers. And in the future it will manage images for Docker Engine too, in fact it has beta support for doing that already.
+
+
+
+
+
+header-icon
+Manage Docker on Linux Servers
+By
+
+Beginner
+Instant
+00:58:13
+
+Project Guide
+OBJECTIVE 5
+Enable Live Restore
+Thus far you have used command line arguments (for example, -H, --tlsverify, and others) to modify the behavior of dockerd. Alternatively, you can use the daemon.json configuration file. In this challenge, you'll do this to enable a feature called Live Restore.
+
+Remain on server.
+
+Create three test containers
+
+Before turning Live Restore on, you can learn how docker behaves without it. And, by default it is disabled. You can confirm this with docker info | grep Live which will return Live Restore Enabled: false
+
+Go ahead and create three containers; you can copy, and then paste all three lines at once:
+
+docker container run -d --name=web httpd
+docker container run -d --name=web-rm --rm httpd
+docker container run -d --name=web-restarts --restart=always httpd
+Confirm these are running with docker container ps
+
+You can check the actual processes with ps faux | grep httpd which will return three groups (containers) with four processes each:
+
+Restart the docker service
+
+Eventually, you will need to upgrade the Docker Engine. This requires stopping the docker service. But, what happens to your containers? Any guesses?
+
+Time to poke the bear and find out. Run sudo systemctl stop docker to bring down the daemon. Hypothetically, you would now perform the update.
+
+While the daemon is stopped, what do you think you will find if you look at the processes again with ps faux | grep httpd? Wow, they're all gone!
+
+Finally run sudo systemctl start docker to restart the daemon.
+
+Check the list of running containers
+
+Run docker container ps, what happened? Well, it looks like only one container (named web-restarts) is running. This is because it was created with a --restart=always policy.
+
+To confirm this, check for processes with ps faux | grep httpd, and you will find only one group of four processes indicating a single httpd container was restarted.
+
+
+
+Now, use docker container ps -a to list stopped containers too. This time, you'll find a second container, named web. But, it's not running because it didn't have a restart policy. Thus it will have to be manually restarted.
+
+Finally, the third container, named web-rm, is gone! Why? Well, you passed --rm when you created it. Thus, when it was stopped, it was removed.
+
+In summary, when the daemon was stopped, so too were the containers. And when the daemon was restarted, it only restarted one container. That means all of the applications were down while the update took place. And only one is resumed after docker resumes.
+
+To cleanup the containers, run the following:
+
+docker container rm -f web web-restarts
+
+Confirm with docker container ps -a, and make sure the list is empty.
+
+Enable Live Restore
+
+Now, repeat the scenario with live restore enabled. First, run sudo nano /etc/docker/daemon.json and add the following lines:
+
+{
+    "live-restore": true
+}
+
+Save with Control+O followed by Enter.
+
+Then, exit with Control+X.
+
+Dump the contents just to double check with cat /etc/docker/daemon.json(The formatting is off if you copied and pasted, which is okay in this case.)
+
+Make sure to apply the changes with sudo systemctl restart docker
+
+FYI, in this case you could use sudo systemctl reload docker instead of a full restart because live-restore is a reloadable option.
+Confirm it is enabled by running docker info and the last line should show Live Restore Enabled: true
+
+Recreate the same test containers
+
+docker container run -d --name=web httpd
+docker container run -d --name=web-rm --rm httpd
+docker container run -d --name=web-restarts --restart=always httpd
+Ensure all three are running with docker container ps
+Check for the processes with ps faux | grep httpd, and you'll once again find three groups of four processes.
+Stop the docker daemon
+
+Once again, use sudo systemctl stop docker to bring down the daemon.
+Now, check for the httpd processes again with ps faux | grep httpd, and you will find all twelve still exist! Clearly, the containers are still running
+Start the docker daemon and list its containers
+
+So, what happens when you restart the docker daemon this time? Run sudo systemctl start docker to find out.
+What do you think you will see in the docker container ps output?
+In this case, you should find two containers are listed by the docker daemon which means it successfully reconnected to two of containers that were running before it was shutdown. That's no small feat.
+Note that, at the time of publication, the Docker Engine in the lab was prior to v24.08; with the lab's version, when you restart the daemon, it will forcefully remove containers started with --rm. With version 24.08 and later, all three containers would be restarted.
+
+
+
+
+

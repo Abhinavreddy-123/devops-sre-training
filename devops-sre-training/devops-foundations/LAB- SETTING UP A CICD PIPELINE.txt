@@ -1,0 +1,26 @@
+LAB-> SETTING UP A CI/CD PIPELINE. devops continuous integration and delivery
+
+PART1 -> VERIFYING INSTALLATON OF DOCKER, TERRAFORM, GITLAB RUNNER AND GITLAB
+
+1. watch "ps -ef | grep gitlab-ce"-> this command is used for watch install process.
+2. watch "sudo gitlab-ctl status" -> watching the GitLab services as they startup.
+3. sudo docker version for displaying the docker version in the environment.
+4. terraform version is for displaying the terraform version in the environment.
+5. sudo gitlab-runner status-> verifying if GitLab runner is installed and is running or not.
+6. sudo hostnamectl set-hostname GitHub.example.com-> for setting up the hostname
+7. you can verify the hostname by running the hostname9 command.
+8. we can also verify host entries in cat /etc/hosts
+9. sudo gitlab-ctl reconfigure-> for starting the GitLab services.
+
+PART2 -> SETTING UP AND CONFIGURING GITLAB
+
+1. learning how to access the GitLab interface using the default password generated during the installation process.
+2. To obtain default password during installation, type in sudo cat /etc/gitLab/initial_root_password, then copy that password
+3. go to web browser and go to http://gitlab.example.com and keep the user as root and paste the copied password.
+4. After validation done and verified, do the ssh keys generation that help push and pull code from the GitLab web server.
+5. running ssh-keygen and return to accept all defaults , then copy the generated ssh key and attach to account in GitLab. running commands cd /home/pslearner/.ssh and cat id_rsa.pub . then copy resulting contents of the file which is SSH key.
+
+
+
+
+

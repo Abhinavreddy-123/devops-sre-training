@@ -1,0 +1,59 @@
+LAB -> PROCESS OF SETTING UP A KUBERNETES CLUSTER.
+
+1. Access control plane node(confirm setup and check kubeadm)
+2. Setting up the cluster(initialize with kubeadm(use kubeadm, configure kubeconfig), configure networking(apply flannel CNI, remove the node taint))
+3. Deploying the workload(deploy a web server(creating an nginx development and scale it)), expose and verify access(add a nodeport service and test))
+
+for the 1st one, first type ssh cloud_user@ip_address, it asks for confirmation and password for verification purpose. then run ls setup-complete to list the setup-complete file. Then run kubeadm --version and kubectl version --client for verifying if they are installed or not. then checking containerd runtime service is running or not, run systemctl status containerd.
+
+for the 2nd one, swapon --show(confirm if swap is disabled because Kubernetes requires it. if there is no output, it means it is disabled).
+sudo kubeadm init --pod-network-cidr=10.244.0.0/16(initializing the cluser by running the cluster bootstrapping tool with elevated priveleges and pass it the pod network range that flannel expects). 
+
+ mkdir -p $HOME/.kube
+  sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+  sudo chown $(id -u):$(id -g) $HOME/.kube/config -> command for adding worker nodes to the Kubernetes cluster.
+
+kubectl cluster-info -> confirm client can reach API server.It prints control plane endpoint which confirms connectivity 
+Kubectl get nodes -> for checking status of the cluster node.
+kubectl get pods -n kube-system -> system pods in the kube system namespace.
+
+Kubectl apply -f kube-flannel.yml -> applying the flannel container network interface that is already staged on the node. creates network components that helps nodes communicate over the cluster.
+
+Kubectl get pods -n kube-flannel -> confirm the flannel pods are running by listing the pods in the kube flannel namespace. 
+Kubectl get nodes-> now it shows a ready status as we have configured the network.
+kubectl get pods -n kube-system-> to list the pods in the kube system namespace to confirm the systempods(including DNS) are running.
+kubectl describe node controlplane | grep Taints-> inspecting taints on the control plane node by describing the node and filtering for taints line. you see the control plane taint. this tainit keeps regular pods from being scheduled onto the node. In a multimode cluster,that keeps application workloads off the control plane. since here we have only one node, we need to remove the taint so that node can also run application pods. we need to remove the control plane taint from all nodes. 
+
+kubectl taint nodes --all node.role.kubernetes.io/control-plane-
+
+kubectl create deployment globomantics-web --image=nginx:1.31-> for deploying the web application onto nginx. 
+
+kubectl rollout status deployment/globomantics-web -> wait for rollout to finish by checking the rollout status of the deployment.
+
+confirm deployment pod is running by listing the pods with wide output -> kubectl get pods -o wide.the node column shows the pod scheduled onto the control plane nodes since it's the only node in the cluster.
+
+kubectl get deployment globomantics-web -o yaml -> reviewing the full configuration that Kubernetes generated for deployment by requesting it as a yaml file. single create command builds the entire objection specification including the pod template, the labels and the selector fields.
+
+
+now scaling the deployment to 2 replicas-> kubectl scale deployment globomantics-web --replicas=2. listing the pods again through kubectl get pods. we see two pods each with a ready count of 1 and a running status. 
+
+Exposing the nginx web application and verifying if it responds:
+
+kubectl expose deployment globomantics-web --type=NodePort --port=80 -> creating a node port service that exposes the globomantics web deployment on port 80.
+this publishes the application on a node port on the control plane node, then retrieve service details using kubectl get service globomantics-web. there is another node port besides 80 after the colon. that is node port assigned to our service.
+
+CLUSTER_IP=${kubectl get service globomantics-web -o jsonpath='{.spec.clusterIP}'}-> capturing the cluster IP into a shell variable so you can reference it easily.
+test access to the application from inside the control plane node by curl http://$CLUSTER_IP(sending web request to clusterIP)
+test access to the node port by sending a request to the localhost on the node port number we noted earlier besides 80. curl http://localhost:30354. 
+
+
+
+
+
+
+
+
+
+
+
+

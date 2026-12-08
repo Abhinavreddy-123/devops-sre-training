@@ -30,7 +30,10 @@ Learning log for the **DevOps-SRE-Training** channel on Pluralsight: notes, comm
 
 ### DevOps Foundations path (20h 44m)
 
-- [ ] [Add courses](devops-foundations/README.md)
+- [ ] Devops foundations: core concepts and fundamentals
+- [ ] Version Control
+- [ ] Containers and Orchestration
+- [ ] Continous Integration and Delivery
 
 ## Repo layout
 
