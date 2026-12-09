@@ -1,0 +1,141 @@
+DevOps Automation and Infrastructure as Code: Working with Infrastructure as Code
+
+OBJECTIVE 1
+WORKING WITH TERRAFORM
+
+Terraform is an infrastructure as code tool that lets you build, change, and version infrastructure safely and efficiently. This includes low-level components like compute instances, storage, and networking; and high-level components like DNS entries and SaaS features.
+
+1. Open the terminal program on the desktop
+
+Run the terraform -v command 
+
+2. Run the docker -v command. This will print out Docker version 26.1.3 build 26.1.3-0ubuntu1~22.04.1. If you see an error instead, the lab environment may still be provisioning. Wait a few minutes and try again.
+
+3. Run the docker run hello-world command.
+
+This will print out the following message from docker. If you see an error instead, the lab environment may still be provisioning. Wait a few minutes and try again.
+
+4. Create a new directory to house your project. Run mkdir infrastructure && cd infrastructure
+
+Analysis: Here is a detailed breakdown of what this command does:
+
+The mkdir infrastructure part of the command creates a directory called infrastructure for you to work in
+The cd infrastructure part of the command navigates into that directory.
+The && combines the two commands together into a single command.
+
+5. Run the code . command to open VSCode in the current directory.
+
+You will be presented with a dialog from VSCode asking Do you trust the authors of the files in this folder?. Click Yes, I Trust the authors
+
+
+6. Create a new file in this directory called main.tf and add the following Terraform configuration to it.
+
+terraform {
+  required_providers {
+    docker = {
+      source = "local/docker"
+      version = "3.0.2"
+    }
+  }
+}
+ provider "docker" {    
+}
+
+7.  The terraform init command is the first command you must run in any terraform project. This command configures the necessary 'providers' for use. What this command did for you in the lab was search for the local/docker provider and install it in this directory.
+
+Note: Due to the lab environment the Warning is printed out because Terraform cannot reach out to the web to verify the provider you are using.
+
+8. Add the following code to the main.tf file.
+
+data "docker_image" "flask" {
+    name = "athielking/ps-flask-api"
+}
+
+resource "docker_container" "flask_container" {
+    name = "lab-api"
+    image = data.docker_image.flask.id
+
+    ports {
+        internal = 8080
+        external = 8080
+    }
+},        s: The configuration you just added has several parts:
+
+The data "docker_image" "flask" configuration instructs Terraform that this is a pre-existing resource, a docker image, which it should read, but not manage itself. Due to the lab environment the docker images were pre-pulled onto the lab machine. In a real-world scenario, you could mark this block as a resource and Terraform would handle pulling and managing the lifecycle of the image.
+
+The docker_image key word instructs terraform to use the docker provider you installed to provision an image
+
+The flask word is a variable name which you can reference this resource by in other place in the file
+
+The name = athielking/ps-flask-api instructs the docker provider what image it should find.
+
+the resource "docker_container" "flask_container" configuration a resource within Terraform. You are stating you want Terraform to provision you a docker container instance using the following settings. The name and port settings you manually coded, however the image property you referenced the image_id property from the flask data declared earlier in the file.
+
+This is the power of Terraform at work, since Terraform knows what the id of the image is due to importing the properties of the image resource, it allows you to reference that id as a variable, allowing you not to have to worry about hard-coding strings, but referencing dependencies through variables and easily human-readable properties.
+
+9. Run the terraform plan command. The terraform plan command instructs Terraform to inspect your terraform configuration file and compare the resources specified within the file to the internal 'state' of terraform. Based on this comparison Terraform decides what needs to be created, modified, or destroyed so that your infrastructure will match what is declared in the configuration file.
+
+10. run terraform apply command. The terraform apply command does the same thing as a terraform plan command, however after it runs a plan, it confirms with you whether or not you'd like to execute the changes it is proposing. You can think of terraform plan as the dry run and terraform apply as the real execution 
+
+OBJECTIVE 2
+EXPANDING THE TERRAFORM CONIFGURATION
+
+1. Run the following command: curl localhost:8080/ping.
+
+The termnial will print out the IP Address of the container you provisioned in the last module. 172.17.0.2
+
+2. Switch back to VSCode and add the following to the main.tf file:
+
+Under the data configuration for the docker image, add another docker image data resource:
+
+data "docker_image" "nginx" {
+    name = "nginx"
+}
+Under the resource for the existing docker container, add a another docker container resource:
+
+resource "docker_container" "nginx" {
+    name = "nginx"
+    image = data.docker_image.nginx.id
+
+    ports {
+        internal = 80
+        external = 80
+    }
+}
+
+3. Switch back to the Terminal and and run terraform apply --auto-approve the terminal will print out:
+
+4. Run the docker container ls command to verify there are now 2 containers running. The terminal will output:
+
+5. Switch back to VSCode and modify the main.tf file and add a docker_network resource under the 2 docker image resources:
+
+resource "docker_network" "ps_net" {
+    name = "psnet"
+}
+
+6. This declares you want Terraform to provision a docker network named psnet as part of your infrastructure.
+
+Note: Note a docker network allows containers to communicate with each other using container IP addresses or container names.
+
+7. Modify the docker_container resources to attach to the docker network.
+
+Modify the flask_container and add a networking_advanced configuration block under the ports configuration. The configuration to add:
+
+networks_advanced {
+        name = docker_network.ps_net.id
+}
+
+8. Further modify the nginx container resource to mount a volume to the nginx docker container with a custom nginx configuration file. Add the following configuration below the networks_advanced block from above.
+
+volumes {
+        container_path = "/etc/nginx/nginx.conf"
+        host_path = "/home/pslearner/src/nginx/nginx.conf"
+}
+
+9. Switch back to the Termnial and run another terraform apply --auto-approve command:
+
+10. One the apply is finished run a docker network ls command and notice the output contains the psnet network we declared in terraform:
+
+11. Run a curl localhost/ping command. The output will be the IP Address of the running container behind the reverse proxy:Note: The nginx container is set to listen on the default http port of 80. So when you curl the localhost with no port specified, it is hitting your nginx container. The nginx container is configured with your ~/src/nginx/nginx.conf file to forward all requests to the containers specified in its configuration, which you should remember requests to the /ping endpoint return the IP Address of the container in the response.
+
+You have now successfully expanded your terraform configuration to have multiple containers running in a user defined docker network.

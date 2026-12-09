@@ -1,0 +1,158 @@
+Devops Troubleshooting: Using Monitoring and Logging
+
+PART1 - MONITORING WORKLOADSA 
+
+Node Exporter tool: used to collect hardware and operating system metrics. gathers usage like CPU usage, memory consumption, disk I/O and network statistics and exposes these metrics in a way that Prometheus can scrape. You can monitor your infrastructure health and performance in detail with node exporter.
+
+Prometheus: it is an open source alerting and monitoring toolkit designed for reliability and scalability. it scrapes metrics from tools like node exporter and stores them as time series data. has query language called PromQL which helps analyze and visualize this data. also supports alerting, enabling you to set up rules to notify you when certain conditions are met.
+
+Grafana: open source platform for monitoring and observability. It is used to visualize the Prometheus data into interactive dashboards. we can explore data through charts, graphs and alerts making it easier to work on the data
+
+1. Node exporter collects the data
+2. Prometheus stores and processes it.
+3. Grafana is used for visualizing it.
+
+running http://localhost:9100/metrics show the metrics collected by the node exporter.
+cat /etc/prometheus/prometheus.yml | grep scrape_configs -A100 -> for Prometheus to collect these metrics, a scrape config is needed and scrape config has already been defined.
+scrape config defines a job named node with a single target located at localhost:9100 which is the node exporter server.
+
+http://localhost:9090/classic/targets-> running this in the web browser also shows the Prometheus UI with the job configuration.
+http://localhost:9090/classic/graph-> here you can check all available metrics in Prometheus.node_memory_Active_bytes{job="node"}, then click Execute to run the search and then switch to the Graph sub-tab (to the left of the Console sub-tab).
+
+Configuring Grafana-> opening http://localhost:3000 in the web browser and then go to data sources inside the connections tab. then click add data source, select Prometheus and enter the http://localhost:9090 URL. then click save and next.
+Now, to develop dashboard, we go to the dashboards page and create a new dashboard and again select Prometheus as data source and run the query in the queries section for graph visualization:  (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 and then click run query to see the graph population.
+
+Grafana is all ready to display your node metrics in a Human readable way, you will create an alert that will trigger when the CPU is utilized over 80%:
+1. In the Terminal Emulator, check the provided alert rule definition: cat ~/challenges/02/alert_rules.yml.It defines an alert named HighCPUUsage which will trigger if the CPU usage for the node exceeds 80% over the last 5 minutes.
+
+2. For Prometheus to start using the new alert, copy the yml file to the /etc/prometheus directory: sudo cp ~/challenges/02/alert_rules.yml /etc/prometheus/.
+3. You will need the Prometheus configuration file to add the new alert rules file. Open the file to edit it: sudo vim /etc/prometheus/prometheus.yml, then move down to the rule_files line (you could use the cursor keys), press i to enter insert mode in vim and under rule_files (again you could use the cursor keys, and press return/enter), add the line
+
+- alert_rules.yml.
+4. restarting prometheus to apply the changes: sudo systemctl restart Prometheus
+5. sudo systemctl status prometheus --no-pager -n 0 -> ensuring service is running as expected
+
+The State can have any several values, including:
+
+Normal: The alert condition is not met. It is in this state
+Pending: The alert condition has been met, but not for long enough to trigger an alert.
+Firing: The alert condition has been met for longer than the pending period, triggering an alert
+
+PART 2 : Implement logging using ELK Stack.
+
+ELK STACK:
+
+1.  ELK Stack is a powerful set of open-source tools used for searching, analyzing, and visualizing log data in real time.
+2.  Elastic search is used to store, research, analyze large volumes of data quickly in real-time, logstash is a data processing pipeline that ingests data from multiple sources simultaneously and transforms it and then sends it to the desired destination. Kibana is data visualization tool that visualizes data into charts, graphs and maps.
+
+Using the Terminal Emulator, check log file to be ingested: tail -n2 /var/log/access.log
+
+Note: Each of the lines in the log file is a request made to the server. The format used is JSON and each of the lines contain the following information:
+
+ip: IP of the user.
+user_id: ID of the user.
+timestamp: time of the request.
+method: http method used for the request.
+url: requested resource.
+status: http status code returned by the web server.
+response_time_ms: time taken for the web server to handle the request, in milliseconds.
+user_agent: details of the browser or app used as the client.
+
+For Logstash to ingest the logs in to Elasticsearch, you will need to create a configuration file that defines where the logs are located and where to push them. Check the provided definition: cat ~/challenges/03/access.conf
+
+Note: It defines:
+
+/var/log/access.log as path for the input file, where logstash will read logs from.
+json as filter, as that's the format of your data.
+http://localhost:9200 endpoint as output, your elasticsearch instance. It also defines access as the index name
+
+Place file under the logstash config directory: sudo cp ~/challenges/03/access.conf /etc/logstash/conf.d/.
+
+Restart Logstash to apply configuration: sudo systemctl restart logstash
+
+Important: If the command doesn't complete within two minutes (it didn't twice during production), press Control+C, then execute the sudo kill -9 `ps -u logstash -o pid=` to force the restart.
+
+sudo systemctl status logstash --no-pager -n 0 -> Ensure the restart was successful by running the following command:
+The status should be reported as active (running).
+
+Web Browser, navigate to http://localhost:9200/_cat/indices?v to ensure the new access index has been created.
+
+
+Now, kibana to visualize the logs.  Web Browser, navigate to Elastic's landing page: http://localhost:5601/app/home
+
+
+
+
+PART 3-> SETTING UP MONITORING AND LOGGING FOR JENKINS
+
+1. Web Browser, access Jenkins by navigating to http://localhost:8080/login.
+2. Log in by using pslearner the Username and Password, and click Sign in.
+
+You can click Save on the pop-up.
+
+You will now create a simple pipeline. Click New Item.
+
+3. Enter MySimplePipeline in the name field, and select Pipeline as item type, then click OK.
+4. For testing, you will use one of the provided sample pipelines.
+
+Scroll down, and in the Pipeline section, from the try sample Pipeline... drop-down, select Hello World, and then click Save.
+
+Note: It defines a pipeline that prints Hello World to the console.
+
+5. Click Build Now to run the new pipeline, then once done (it'll take about 10 to 20 seconds) open the pipeline run by clicking on #1 (under Builds towards the lower-left).
+
+6. On the #1 page, click on Console Output to see the details of the build.
+
+Note: You will see the Hello World output in the console.
+
+7. Your Jenkins installation also has the Blue Ocean plugin for enhanced visualization of the pipeline runs, check it out by clicking on Open Blue Ocean.
+
+Now you will configure prometheus to scrape metrics from Jenkins:
+
+1. Ensure Jenkins metrics are getting exposed by opening http://localhost:8080/prometheus/ in the Web Browser.You will need to edit the Prometheus configuration file to add the scrape config. Open the file to edit it: sudo vim /etc/prometheus/prometheus.yml (in the Terminal)
+2. You will need to edit the Prometheus configuration file to add the scrape config. Open the file to edit it: sudo vim /etc/prometheus/prometheus.yml (in the Terminal)
+3. Navigate to the end of the file by pressing g, press o to create a new last line, then ESC to remove the indentation, the i to (re-enter) INSERT mode.
+
+Add in the following lines at the end of the file:
+
+  - job_name: jenkins
+    static_configs:
+      - targets: ['localhost:8080']
+metrics_path: '/prometheus'
+4. sudo systemctl restart Prometheus->restarting Prometheus to apply the changes.
+5. ensure the service is running as expected: sudo systemctl status prometheus --no-pager -n 0
+
+Note: The status should be reported as active (running).
+
+
+PART 4-> Integrate Monitoring and Logging into DevOps Pipelines
+
+1. Build your app. Check the code for the app by running the cat ~/challenges/05/my-metrics-app/main.go command (in the Terminal):
+
+Note: It defines an app written in Go. The app:
+
+Creates a metric named myapp_processed_ops_total.
+Prints logs to the /var/log/my-metrics-app.log file.
+Exposes the metrics on the /metrics endpoint on port 2112 for Prometheus to scrape
+
+2. Deploy your application to the target system (your localhost in this case. You will do this and the following two bits later in the challenge.)
+
+Configure Prometheus to scrape metrics from the /metrics endpoint on port 2112.
+
+Configure Logstash to ingest the logs from the /var/log/my-metrics-app.log file to Elasticsearch.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,147 @@
+DevOps Troubleshooting: Examine Your Code with Static Analysis
+
+OBJECTIVE 1
+Perform Static Analysis with a Python Linter
+
+Perform Static Analysis with a Python Linter
+You’ll examine a Python file that runs just fine, but has some room for improvement, and then execute a Python linter to lay out what those opportunities are.
+
+Flake is a Python linter that examines your source code for well-known problems. To execute this process:
+
+1. cd /home/pslearner/static-analysis/python
+2. In the upper-left of the Desktop, selecting Applications > Development > Visual Studio Code.
+
+In Visual Studio Code select File > Open Folder..., select static-analysis,then click Open.
+
+Check the Trust the authors checkbox and click Yes, I trust the authors.
+
+On the left of Visual Studio Code, expand python, then double-click robot.py.
+
+Review the code–this code works just fine, but has some room for improvement in quality-measures other than correctness.
+
+3. Switch back to the command line (the Terminal), execute the following command:
+
+flake8 robot.py
+This will analyze the file and list a long list of best-practice rules that the code is violating. Note the great number of violations of E251: unexpected spaces around keyword / parameter equals.
+
+4. Rule E251 isn’t something that your enterprise cares about, and prefers the style in the file. You will therefore re-run Flake, and tell it to ignore that rule with the following command:
+
+flake8 --ignore=E251 robot.py
+
+5. It is useful to store the results in a file instead of having them directed to the console. You can do this simply by redirecting the results to a file with this command:
+
+flake8 --ignore=E251 robot.py > flake_results.txt
+
+6. With that command completed, issue the following command to review the results:
+
+cat flake_results.txt
+You should see the results from before. You can also open up the file in Visual Studio Code.
+
+OBJECTIVE 2
+Correct Code to Satisfy the Python Linter
+
+1. In Visual Studio Code, in robot.py, go to the end of the file and enter the following text:
+
+sdfsdfsdf
+This is obviously not valid Python. Save the file.
+
+2. Execute the following command at the command line (in the Terminal):
+
+python3 robot.py
+You should receive a parser warning that 'sdfsdfsdf' is not defined–remove the line of text from robot.py and resave the file.
+
+3. Reissue the following command:
+
+python3 robot.py
+That should return without result, indicating that there are no problems.
+
+4. In Visual Studio Code**,** open flake_results.txt and note the problem indicated on the first line:
+
+robot.py:3:1: F401 'robotRepository.robotRepository' imported but unused
+
+Looking at line 14 in robot.py, it appears that a robot repository was previously used, but has been commented out, and now there is no actual dependency on robotRepository.
+
+5. Remove line 3, which reads
+
+from robotRepository import robotRepository
+
+(and save the file. This will be omitted going forward, save the file after editing going forward)
+
+Reissue the following command:
+
+python3 robot.py
+Once again, this should return with no result, indicating that all is well.
+
+6. Reissue the following command to refresh the flake analysis:
+
+flake8 --ignore=E251 robot.py > flake_results.txt
+Note in flake_results.txt that the F401 rule violation is now resolved, and thus absent.
+
+
+
+
+
+OBEJECTIVE 3
+Perform Static Analysis on JavaScript with ESLint
+
+1. In Visual Studio Code, expand javascript, and open dataPacket.js–this code works just fine also, but has some room for improvement in areas other than correctness.
+2. In the Terminal, move into the javascript directory and run eslint:
+
+npx eslint dataPacket.js
+This will analyze the file and list a long list of best-practice rules that the code is violating.
+
+3. Review the results in the output - you can output these to a similar result file like before. Issue the following command:
+
+cd ~/static-analysis/javascript
+npx eslint dataPacket.js > eslint_results.txt
+
+4. In Visual Studio Code, open eslint_results.txt.
+
+5. You can disable inspection for that line. Open the file dataPacket.js in Visual Studio Code.
+
+Navigate to the end of line 51, and place a new line below, before the line which begins:
+
+return new dataPacket
+
+Now navigate to the end of line 53, which now contains the return statement, and place a new line below it, before the closing curly brace.
+
+Place this text on line 52:
+
+/* eslint-disable */
+And this text on line 54:
+
+/* eslint-enable */
+This has disabled all rules for the code in between the disable and enable statements. (Save the file.)
+
+6. Finally, re-issue the linter with this command:
+
+npx eslint dataPacket.js > eslint_results.txt
+Check the resulting file, and note that the error listed above is no longer present.
+
+
+OBJECTIVE 4
+Correct Code to Satisfy the JavaScript Linter
+
+1. Note in eslint_results.txt the final two lies:
+
+97 problems (94 errors, 3 warnings)
+
+93 errors and 3 warnings potentially fixable with the `--fix` option.
+
+This message is telling you that eslint can potentially fix 93 of the remaining 97 problems on its own.
+
+2. Execute the following command:
+
+npx eslint dataPacket.js --fix
+
+3. This should show you a single error that it cannot automatically fix.
+
+4. To validate that the fixes did not break the code, issue the following command:
+
+node dataPacket.js
+
+5. Reissue the linter command:
+
+npx eslint dataPacket.js > eslint_results.txt
+View the resulting eslint_results.txt file.
+
