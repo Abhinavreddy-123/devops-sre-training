@@ -1,0 +1,65 @@
+EC2 PRICE OPTIMIZATIONS
+
+-> Reserved Instances and Capacity Reservations:
+On-demand pricing-> you are paying for what you are using only. No long term commitment.
+-> On demand pricing is the baseline pricing for all compute, meaning it will be the most expensive option.
+
+Reserved Instances concepts-> purchasing option that allows you to save 72% on ec2 on demand pricing, 1 year or 3 year commitment, Three purchasing options for reserved instances(no upfront, partial upfront, all upfront payment options). choose if you want zonal(AZ) or a regional reserved instance. there is also a convertible option that allows you to change instance type, OS, family and scope(but less discount if you choose this option). these instances are good for long running applications. You can buy and sell reserved instances in the AWS Marketplace.
+
+Capacity Reservations concepts-> allows you to reserve compute capacity for ec2 instances in a specific AZ for any time duration. charged for on demand pricing even if you are not running the instance. perfect for business critical workloads and apps requiring specific long or short term capacity. 
+
+-> Savings plans in EC2-> flexible pricing model that provides savings on your AWS USAGE. The successor to using reserved instances for specific compute categories.
+1. Compute Savings plan -> offers most flexibility for choosing different instances.(66% discount of on-demand pricing).automatically apply to ec2 instance usage regardless of family, size, OS, region and tenancy. also includes services like aws lambda and fargate.
+
+2. Instance savings plan-> committed to a specific instance family in a specific region. 72% discount. you can only change instance size, OS, tenancy. This provide better savings but you are giving up flexibility
+
+3. sagemaker savings plan-> automatically apply to the sagemaker instance usage regardless of family, size, region, OS and tenancy. 64% discount. only relevant to you when you need to save on costs specific to amazon sagemaker service.
+
+savings plan also offer only 1 and 3 year commitments and you can pay partial upfront, total upfront or no upfront(similar to reserved instances).
+
+Dedicated hosts and instances-> 
+
+dedicated host-> physical server that is fully dedicated for your own use. 
+dedicated instances-> ec2 instances that run on aws hardware for that specific aws account.
+
+dedicated hosts:
+1. allow for better, stronger compliance requirements needs.
+2. help address binding software license issues related to servers.
+3. most expensive option for ec2 compute(per-host).
+
+dedicated instances:
+1. instances do not run on hardware shared by other aws accounts.
+2. no visibility/control over instance placement and no host affinity.
+3. partially support bring your own license requirements
+
+choosing dedicated hosts over dedicated instances depends on the amount of control you need.
+
+Spot instances are instances that uses spare ec2 capacity that is available at 90% discount of on-demand pricing.
+hourly price for a spot instance is called as spot price. spot price of each instance type in each AZ is set by amazon ec2.
+spot price is adjusted gradually based on the supply and compute that aws has.
+
+only run when spot capacity is actually available. perfect, cost-effective choice for flexible applications. spot instances are subject to interruption without a guaranteed notice.(aws will do best to give 2 minute warning). never run important apps/workflods on spot instances.
+
+Spot blocks are instances that you can specify that you want to run for 1-6 hours and better avoid interruptions. more expensive than spot instance counterparts.
+
+Spot fleets-> used to launch a fleet of 10,100,1000 ec2 instances in a single operation. launch mix of multiple instance types, distributing across multiple AZ's. using combination of on-demand and spot pricing. automatic replacement of spot instances. 
+
+Spot fleet allocation strategy-> 
+1. price capacity optimized: choose pools for instances based on capcity and then lowest price. recommended approach
+2. capacity optimized: choose best capacity only for the spot instances(no price).
+3. diversified: spot instances get distributed across all spot capacity pools. better for availability requirements
+4. lowest price: choose pool for instances based on lowest price available.
+
+Reducing Spend using AWS Compute Optimizer-> service that uses ML to recommend the most optimal aws compute resources for your workloads to help reduce costs and improve performance.
+
+AWS compute optimizer analyzes configuration and utilization metrics of your AWS resources. reports current usage optimizations and potential recommendations. provides graphical visual data and projected metrics. use graphs, metric data and recommendations for moving or resizing resources. 
+
+compute optimizer works with EC2, EBS, elastic container service/ECS, aws lambda and aws relational database service. you must opt-in and enable this feature to use it.
+
+
+
+
+
+
+
+

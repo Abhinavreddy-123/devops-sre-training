@@ -1,0 +1,36 @@
+AWS Outposts -> Outposts bring the AWS data center directly to you in on-premises and AWS allows you to have a large variety of AWS services in your datacenter.
+Different Types of Outposts:
+1. 1U or 2U Servers (Outpost Servers)
+2. A 42U rack (Outpost racks)
+
+Benefits of Outposts:
+1. Create a hybrid cloud where you can leverage AWS services in your own data center.
+2. Bring the AWS management console, API's and SDK's into your data center allowing uniform consistency in your hybrid environment.
+3. AWS can manage the infrastructure for you if you desire them to.
+
+Outposts Racks vs Outpost Servers: Outpost racks are available starting at a single 42U rack and can scale up to 96 racks. Outpost servers are individual servers in 1U or 2U 
+form factor. Outpost Servers are for small space requirements, such as retail stores, branch offices, etc. Racks allows AWS compute, storage, databases and other services locally. Servers for local compute and networking. 
+
+Enhanced networking for EC2.
+
+Networking card types:
+1. Elastic Network Interface(ENI)-> best for basic day to day networking tasks
+2. Elastic Networking(EN)-> uses single root I/O visualization(SR-IOV) for high performance.
+3. Elastic Fabric Adapter(EFA)-> accelerates HPC and machine learning applications.
+
+SR-IOV allows a single physical network device to go ahead and present it as multiple virtual devices to the OS and hypervisor. This allows much higher I/O(measured in packets per second and latency) performance minimizing CPU utilization. 
+Your instance type dictates the supported elastic networking options
+
+Elastic network adapter-> network speed up to 100gbps for supported instance types. choose this if possible.
+Intel 82599 VF Interface -> supports network speeds of up to 10gbps for instance types. typically used on older instances.
+
+Elastic Fabric Adapter-> networking device you attached to the ec2 instance and it helps greatly accelerate HPC and machine learning applications.
+EFA offers OS-bypass which allows HPC and ML applications to communicate directly with the network interface hardware.
+EFA provides extremely low, more consistent latency and higher throughput than the tcp transport traditionally used in cloud based HPC systems. This only works on Linux and not windows instances.
+
+
+
+
+
+
+
